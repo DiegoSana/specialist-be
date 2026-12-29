@@ -41,6 +41,7 @@
 
 ### Notes
 - [**REQUEST_CONTROLLER_TODOS_REVIEW.md**](./notes/REQUEST_CONTROLLER_TODOS_REVIEW.md) - Review of RequestsController TODOs (resolved Feb 2026)
+- [**2026-12-user-profile-state-audit.md**](./notes/2026-12-user-profile-state-audit.md) - User↔Client/Professional/Company relationship, status gates, and verification/canOperate() audit; flags a UserStatus (suspended/banned) enforcement gap and doc drift
 
 ### Architecture Decision Records (ADRs)
 - [**ADR-001-DUAL-PROFILE-ARCHITECTURE.md**](./decisions/ADR-001-DUAL-PROFILE-ARCHITECTURE.md) - Dual profile system (client + professional)
