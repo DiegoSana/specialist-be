@@ -395,6 +395,19 @@ describe('AuthenticationService', () => {
       expect(mockUserRepository.save).toHaveBeenCalled();
       expect(result).toHaveProperty('accessToken');
     });
+
+    it('should throw UnauthorizedException for suspended Facebook user', async () => {
+      const suspendedUser = createMockUser({
+        facebookId: facebookUser.facebookId,
+        status: UserStatus.SUSPENDED,
+      });
+
+      mockUserRepository.findByFacebookId.mockResolvedValue(suspendedUser);
+
+      await expect(service.facebookLogin(facebookUser)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
   });
 
   describe('validateUserById', () => {
@@ -414,6 +427,33 @@ describe('AuthenticationService', () => {
       const result = await service.validateUserById('non-existent-id');
 
       expect(result).toBeNull();
+    });
+
+    it('should throw UnauthorizedException for a suspended user (cuts off an existing, still-valid JWT mid-session)', async () => {
+      const suspendedUser = createMockUser({ status: UserStatus.SUSPENDED });
+      mockUserRepository.findById.mockResolvedValue(suspendedUser);
+
+      await expect(service.validateUserById(suspendedUser.id)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+
+    it('should throw UnauthorizedException for a banned user', async () => {
+      const bannedUser = createMockUser({ status: UserStatus.BANNED });
+      mockUserRepository.findById.mockResolvedValue(bannedUser);
+
+      await expect(service.validateUserById(bannedUser.id)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+
+    it('should return a PENDING user unblocked (only SUSPENDED/BANNED are cut off)', async () => {
+      const pendingUser = createMockUser({ status: UserStatus.PENDING });
+      mockUserRepository.findById.mockResolvedValue(pendingUser);
+
+      const result = await service.validateUserById(pendingUser.id);
+
+      expect(result).toEqual(pendingUser);
     });
   });
 });

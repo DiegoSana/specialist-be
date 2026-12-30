@@ -462,7 +462,7 @@ describe('findByIdForUser', () => {
 | Reviews | ✅ | `ReviewAuthContext` | `canBeViewedBy`, `canBeModifiedBy`, `canBeModeratedBy` |
 | Notifications | ⬜ | Pendiente | - |
 | Profiles | ⬜ | Pendiente | - |
-| Identity | ⬜ | Pendiente | - |
+| Identity | 🟡 Parcial | `UserAuthContext` (view/edit/status/delete) + a standalone `UserEntity.isBlocked()` gate (SUSPENDED/BANNED), checked in `AuthenticationService.login`/`googleLogin`/`facebookLogin` and in `validateUserById` (called by `JwtStrategy` on every authenticated request) — a more fundamental, pre-`ProfileActivationService` gate, not a `canXxxBy(ctx)` rule, since it blocks the identity itself rather than a specific action on an aggregate. See `docs/guides/PERMISSIONS_BY_ROLE.md`. | `canBeViewedBy`, `canBeEditedBy`, `canChangeStatusBy`, `canBeDeletedBy`, `isBlocked` |
 
 ---
 

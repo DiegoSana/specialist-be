@@ -2,6 +2,28 @@ import { UserStatus } from '@prisma/client';
 import { createMockUser } from '../../../__mocks__/test-utils';
 
 describe('UserEntity', () => {
+  describe('isBlocked', () => {
+    it('is true for SUSPENDED', () => {
+      const user = createMockUser({ status: UserStatus.SUSPENDED });
+      expect(user.isBlocked()).toBe(true);
+    });
+
+    it('is true for BANNED', () => {
+      const user = createMockUser({ status: UserStatus.BANNED });
+      expect(user.isBlocked()).toBe(true);
+    });
+
+    it('is false for ACTIVE', () => {
+      const user = createMockUser({ status: UserStatus.ACTIVE });
+      expect(user.isBlocked()).toBe(false);
+    });
+
+    it('is false for PENDING (pending verification is not a block)', () => {
+      const user = createMockUser({ status: UserStatus.PENDING });
+      expect(user.isBlocked()).toBe(false);
+    });
+  });
+
   describe('canCreateProfessionalProfile', () => {
     it('denies a pure client (client profile, no provider profile yet)', () => {
       const user = createMockUser({

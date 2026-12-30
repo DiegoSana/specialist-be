@@ -119,6 +119,18 @@ export class UserEntity {
     return this.status === UserStatus.ACTIVE;
   }
 
+  /**
+   * An admin-suspended or admin-banned account. This is a more fundamental gate than "active
+   * profile" (ProfileActivationService): it blocks the account at the identity/authentication
+   * layer, before any profile-activation math is even consulted. PENDING is intentionally not
+   * blocked — a user can log in and act while pending (self-)verification.
+   */
+  isBlocked(): boolean {
+    return (
+      this.status === UserStatus.SUSPENDED || this.status === UserStatus.BANNED
+    );
+  }
+
   isClient(): boolean {
     return this.hasClientProfile;
   }

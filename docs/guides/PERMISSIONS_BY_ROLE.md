@@ -24,6 +24,25 @@ tiene **cualquier** perfil de proveedor (Profesional o Empresa) sí puede crear 
 proveedor, aunque también tenga perfil de cliente. Ver `UserEntity.canCreateProfessionalProfile()`
 / `canCreateCompanyProfile()`.
 
+### Usuario suspendido o baneado (`UserStatus`)
+
+Gate independiente de "perfil activo", chequeado a nivel identidad/autenticación, **antes** de
+que se consulte `ProfileActivationService`: un usuario con `User.status` en `SUSPENDED` o
+`BANNED` (`UserEntity.isBlocked()`) no puede autenticarse ni usar ningún endpoint protegido por
+`JwtAuthGuard`, sin importar el estado de sus perfiles.
+
+- **Login** (`POST /auth/login`, `/auth/google/callback`, `/auth/facebook/callback`):
+  `AuthenticationService` rechaza con `401 Unauthorized` y un mensaje genérico ("Tu cuenta fue
+  suspendida. Contactá a soporte para más información.") si `user.isBlocked()`. `PENDING` sigue
+  pudiendo loguearse (no es un bloqueo).
+- **Cualquier request autenticado posterior, incluida la creación de solicitudes**
+  (`AuthenticationService.validateUserById`, invocado por `JwtStrategy` en cada request con JWT):
+  mismo chequeo y mismo mensaje. Esto cubre el caso en que un admin suspende a un usuario que ya
+  tenía un JWT válido emitido — ese JWT deja de servir en la siguiente request, sin esperar a que
+  expire ni a un nuevo login. No hace falta un chequeo aparte en `RequestService.create()`: al
+  llegar ahí, `@CurrentUser()` ya viene resuelto por el guard, que corta antes.
+- Un admin cambia `User.status` vía `PUT /admin/users/:id/status` (`UserService.updateStatusForUser`).
+
 ### Perfiles: activo y verificado
 
 Un perfil **opera** (aparece en catálogo, puede recibir asignaciones) cuando:

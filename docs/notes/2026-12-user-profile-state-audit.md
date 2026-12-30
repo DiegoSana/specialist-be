@@ -142,6 +142,25 @@ for the PO/eng to decide whether to file this as a bug now or treat suspension a
 "soft" admin signal (e.g. only used for an admin-facing badge, not real enforcement) — the code as
 it stands does the latter, whether or not that was intended.
 
+**Fixed 2026-12-30** (`fix/enforce-user-status-authorization`, branched off this PR's merge
+commit `fd58f91`): PO decision was to cut a SUSPENDED/BANNED user off at login **and** at request
+creation, with a generic user-facing message. Chose the `validateUserById`/`JwtStrategy` option
+from this doc's own recommendation over ANDing into `ProfileActivationService`, since this is a
+more fundamental identity/authentication-layer gate than "active profile" — it has nothing to do
+with profile activation math and should block the user before that's even consulted. Added
+`UserEntity.isBlocked()` and checked it in `AuthenticationService.validateUserById` (called by
+`JwtStrategy` on *every* authenticated request, not just login); this one change structurally
+covers both login (on a fresh token) and every subsequent action including request creation
+(`@CurrentUser()` is resolved through this same path before any controller/service code runs), so
+no separate check was added to `RequestService.create()`. `login`/`googleLogin`/`facebookLogin`
+already had their own ad hoc `status === 'SUSPENDED' || status === 'BANNED'` checks (predating
+this audit, commit `d1835ba4`) — those now call the same `isBlocked()` method instead of
+duplicating the string comparison, and their message was localized to Spanish per repo convention
+(was English). Scope was kept to login + request creation per the PO's decision; other write
+paths gated only by `hasActiveProviderProfile`/`hasActiveClientProfile` (express interest, leave a
+review, etc.) are *not* separately re-checked here, but don't need to be — they're all behind
+`JwtAuthGuard` too, so they already inherit the same `validateUserById` cutoff.
+
 ### 4b. Doc drift: `whatsappOptedOut` term missing from two architecture docs
 
 Both `docs/architecture/PROFILE_ACTIVATION_ORCHESTRATION.md` (§2, the formula table) and
