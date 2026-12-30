@@ -19,6 +19,11 @@ import { randomUUID } from 'crypto';
 import { ClientService } from '../../../profiles/application/services/client.service';
 import { forwardRef } from '@nestjs/common';
 
+// Generic, user-facing message for a SUSPENDED/BANNED account (UserEntity.isBlocked()).
+// Kept generic on purpose: we don't disclose which of the two statuses applies.
+const ACCOUNT_BLOCKED_MESSAGE =
+  'Tu cuenta fue suspendida. Contactá a soporte para más información.';
+
 @Injectable()
 export class AuthenticationService {
   constructor(
@@ -97,8 +102,8 @@ export class AuthenticationService {
 
     // Allow PENDING users to login (they can be activated later by admin)
     // Only block SUSPENDED and BANNED users
-    if (user.status === 'SUSPENDED' || user.status === 'BANNED') {
-      throw new UnauthorizedException('Account is suspended or banned');
+    if (user.isBlocked()) {
+      throw new UnauthorizedException(ACCOUNT_BLOCKED_MESSAGE);
     }
 
     const token = this.generateToken(user);
@@ -143,8 +148,19 @@ export class AuthenticationService {
     return user;
   }
 
+  /**
+   * Called by JwtStrategy on EVERY authenticated request (not just login), so this is also
+   * where a SUSPENDED/BANNED account is cut off mid-session on an already-issued, still
+   * cryptographically-valid JWT — login() alone can't catch that case, since the status may
+   * change after the token was issued. Throwing here (rather than returning null) means every
+   * guarded endpoint gets the same generic, user-facing message instead of a bare 401.
+   */
   async validateUserById(id: string): Promise<UserEntity | null> {
-    return this.userRepository.findById(id, true);
+    const user = await this.userRepository.findById(id, true);
+    if (user?.isBlocked()) {
+      throw new UnauthorizedException(ACCOUNT_BLOCKED_MESSAGE);
+    }
+    return user;
   }
 
   async googleLogin(googleUser: {
@@ -199,8 +215,8 @@ export class AuthenticationService {
     }
 
     // Check if user is banned or suspended
-    if (user.status === 'SUSPENDED' || user.status === 'BANNED') {
-      throw new UnauthorizedException('Account is suspended or banned');
+    if (user.isBlocked()) {
+      throw new UnauthorizedException(ACCOUNT_BLOCKED_MESSAGE);
     }
 
     const token = this.generateToken(user);
@@ -292,8 +308,8 @@ export class AuthenticationService {
     }
 
     // Check if user is banned or suspended
-    if (user.status === 'SUSPENDED' || user.status === 'BANNED') {
-      throw new UnauthorizedException('Account is suspended or banned');
+    if (user.isBlocked()) {
+      throw new UnauthorizedException(ACCOUNT_BLOCKED_MESSAGE);
     }
 
     const token = this.generateToken(user);
