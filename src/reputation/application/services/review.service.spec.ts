@@ -54,6 +54,7 @@ describe('ReviewService', () => {
 
     mockCompanyService = {
       findByServiceProviderId: jest.fn(),
+      updateRating: jest.fn(),
     };
 
     mockRequestService = {
@@ -821,6 +822,36 @@ describe('ReviewService', () => {
         ([entity]: any[]) => entity.revealedAt !== null,
       );
       expect(revealCalls.length).toBe(2);
+    });
+
+    it('should approve a CLIENT_TO_PROVIDER review for a Company provider and recompute via CompanyService (not Professional)', async () => {
+      const review = createMockReview({ status: ReviewStatus.PENDING });
+      const admin = createMockUser({ id: 'admin-123', isAdmin: true });
+      const company = { id: 'company-123' };
+      const approvedReview = review.approve('admin-123');
+
+      mockReviewRepository.findById.mockResolvedValue(review);
+      mockUserService.findById.mockResolvedValue(admin);
+      mockReviewRepository.save.mockResolvedValue(approvedReview);
+      mockReviewRepository.findApprovedByServiceProviderId.mockResolvedValue([
+        approvedReview,
+      ]);
+      mockReviewRepository.findAllByRequestId.mockResolvedValue([
+        approvedReview,
+      ]);
+      // No Professional matches this serviceProviderId; it belongs to a Company instead.
+      mockProfessionalService.findByServiceProviderId.mockResolvedValue(null);
+      mockCompanyService.findByServiceProviderId.mockResolvedValue(company);
+
+      const result = await service.approve('review-123', 'admin-123');
+
+      expect(result.status).toBe(ReviewStatus.APPROVED);
+      expect(mockCompanyService.updateRating).toHaveBeenCalledWith(
+        'company-123',
+        approvedReview.rating,
+        1,
+      );
+      expect(mockProfessionalService.updateRating).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException if user is not admin', async () => {

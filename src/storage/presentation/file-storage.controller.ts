@@ -94,11 +94,11 @@ export class FileStorageController {
   @ApiOperation({ summary: 'Get public file' })
   @ApiResponse({ status: 200, description: 'File retrieved successfully' })
   async getPublicFile(@Param('path') filePath: string, @Res() res: Response) {
-    const fullPath = path.join(this.storagePath, 'public', filePath);
+    const fullPath = this.resolveWithinStorage('public', filePath);
 
     try {
       await fs.access(fullPath);
-      return res.sendFile(path.resolve(fullPath));
+      return res.sendFile(fullPath);
     } catch {
       throw new NotFoundException('File not found');
     }
@@ -110,14 +110,29 @@ export class FileStorageController {
   @ApiOperation({ summary: 'Get private file' })
   @ApiResponse({ status: 200, description: 'File retrieved successfully' })
   async getPrivateFile(@Param('path') filePath: string, @Res() res: Response) {
-    const fullPath = path.join(this.storagePath, 'private', filePath);
+    const fullPath = this.resolveWithinStorage('private', filePath);
 
     try {
       await fs.access(fullPath);
-      return res.sendFile(path.resolve(fullPath));
+      return res.sendFile(fullPath);
     } catch {
       throw new NotFoundException('File not found');
     }
+  }
+
+  /**
+   * Resolves `filePath` under `this.storagePath/subdir` and rejects anything that would
+   * escape it (e.g. `../../etc/passwd`) before it ever reaches the filesystem.
+   */
+  private resolveWithinStorage(subdir: string, filePath: string): string {
+    const base = path.resolve(this.storagePath, subdir);
+    const fullPath = path.resolve(base, filePath);
+
+    if (fullPath !== base && !fullPath.startsWith(base + path.sep)) {
+      throw new NotFoundException('File not found');
+    }
+
+    return fullPath;
   }
 
   @Delete(':path(*)')

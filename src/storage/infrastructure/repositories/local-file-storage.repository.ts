@@ -106,7 +106,10 @@ export class LocalFileStorageRepository implements FileStorageRepository {
   }
 
   async delete(filePath: string): Promise<void> {
-    const fullPath = path.join(this.storagePath, filePath);
+    const fullPath = this.resolveWithinStorage(filePath);
+    if (!fullPath) {
+      return;
+    }
     try {
       await fs.unlink(fullPath);
     } catch (error: any) {
@@ -121,13 +124,31 @@ export class LocalFileStorageRepository implements FileStorageRepository {
   }
 
   async exists(filePath: string): Promise<boolean> {
-    const fullPath = path.join(this.storagePath, filePath);
+    const fullPath = this.resolveWithinStorage(filePath);
+    if (!fullPath) {
+      return false;
+    }
     try {
       await fs.access(fullPath);
       return true;
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Resolves `filePath` under `this.storagePath` and returns null if it would escape it
+   * (e.g. `../../etc/passwd`), instead of ever touching the filesystem with it.
+   */
+  private resolveWithinStorage(filePath: string): string | null {
+    const base = path.resolve(this.storagePath);
+    const fullPath = path.resolve(base, filePath);
+
+    if (fullPath !== base && !fullPath.startsWith(base + path.sep)) {
+      return null;
+    }
+
+    return fullPath;
   }
 
   async findByPath(filePath: string): Promise<FileEntity | null> {
@@ -141,7 +162,11 @@ export class LocalFileStorageRepository implements FileStorageRepository {
     // Extract metadata from path
     // Normalize path separators to forward slashes for consistency
     const normalizedPath = filePath.replace(/\\/g, '/');
-    const stats = await fs.stat(path.join(this.storagePath, filePath));
+    const fullPath = this.resolveWithinStorage(filePath);
+    if (!fullPath) {
+      return null;
+    }
+    const stats = await fs.stat(fullPath);
     const pathParts = normalizedPath.split('/');
     const filename = pathParts[pathParts.length - 1];
 
