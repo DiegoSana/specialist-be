@@ -1,7 +1,13 @@
-import { RequestStatus, ProfessionalStatus } from '@prisma/client';
+import {
+  RequestStatus,
+  ProfessionalStatus,
+  RequestInterestStatus,
+  ProviderType,
+} from '@prisma/client';
 import { RequestsNotificationsHandler } from './requests-notifications.handler';
 import { RequestStatusChangedEvent } from '../../../requests/domain/events/request-status-changed.event';
 import { RequestCreatedEvent } from '../../../requests/domain/events/request-created.event';
+import { RequestInterestStatusChangedEvent } from '../../../requests/domain/events/request-interest-status-changed.event';
 import {
   createMockProfessional,
   createMockUser,
@@ -100,6 +106,75 @@ describe('RequestsNotificationsHandler.onStatusChanged', () => {
       '"Arreglar canilla" pasó a "Cerrado"',
       '"Arreglar canilla" pasó a "Cerrado"',
     ]);
+  });
+});
+
+describe('RequestsNotificationsHandler.onInterestStatusChanged', () => {
+  let handler: RequestsNotificationsHandler;
+  let mockNotifications: any;
+
+  beforeEach(() => {
+    mockNotifications = { createForUser: jest.fn() };
+    handler = new RequestsNotificationsHandler(
+      { on: jest.fn() },
+      mockNotifications,
+      { getByIdOrFail: jest.fn() } as any,
+      { findById: jest.fn() } as any,
+      { sendMessage: jest.fn() } as any,
+      { getTemplate: jest.fn().mockResolvedValue('rendered message') } as any,
+    );
+  });
+
+  const buildEvent = (
+    overrides: Partial<{
+      toStatus: RequestInterestStatus;
+      providerUserId: string | null;
+    }> = {},
+  ) =>
+    new RequestInterestStatusChangedEvent({
+      requestId: 'req-1',
+      requestTitle: 'Arreglar canilla',
+      clientId: 'client-1',
+      serviceProviderId: 'sp-1',
+      providerUserId: 'provider-1',
+      providerType: ProviderType.PROFESSIONAL,
+      providerName: 'Beto',
+      fromStatus: RequestInterestStatus.INTERESTED,
+      toStatus: RequestInterestStatus.NOT_CHOSEN,
+      changedByUserId: 'client-1',
+      ...overrides,
+    });
+
+  it('notifies the non-chosen provider', async () => {
+    const event = buildEvent();
+
+    await (handler as any).onInterestStatusChanged(event);
+
+    expect(mockNotifications.createForUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'provider-1',
+        type: 'REQUEST_INTEREST_NOT_CHOSEN',
+        data: { requestId: 'req-1', serviceProviderId: 'sp-1' },
+        idempotencyKey: `${event.name}:req-1:provider-1:sp-1`,
+        includeExternal: true,
+      }),
+    );
+  });
+
+  it('does nothing when providerUserId is null', async () => {
+    const event = buildEvent({ providerUserId: null });
+
+    await (handler as any).onInterestStatusChanged(event);
+
+    expect(mockNotifications.createForUser).not.toHaveBeenCalled();
+  });
+
+  it('does nothing for a transition other than NOT_CHOSEN (e.g. WITHDRAWN)', async () => {
+    const event = buildEvent({ toStatus: RequestInterestStatus.WITHDRAWN });
+
+    await (handler as any).onInterestStatusChanged(event);
+
+    expect(mockNotifications.createForUser).not.toHaveBeenCalled();
   });
 });
 

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { RequestStatus } from '@prisma/client';
+import { RequestInterestStatus, RequestStatus } from '@prisma/client';
 import { EVENT_BUS } from '../../../shared/domain/events/event-bus';
 import { NotificationService } from '../services/notification.service';
 import { ProfessionalService } from '../../../profiles/application/services/professional.service';
@@ -12,6 +12,7 @@ import {
 import { MessageTemplateService } from '../../../shared/infrastructure/messaging/message-template.service';
 import { RequestCreatedEvent } from '../../../requests/domain/events/request-created.event';
 import { RequestInterestExpressedEvent } from '../../../requests/domain/events/request-interest-expressed.event';
+import { RequestInterestStatusChangedEvent } from '../../../requests/domain/events/request-interest-status-changed.event';
 import { RequestProfessionalAssignedEvent } from '../../../requests/domain/events/request-professional-assigned.event';
 import { RequestStatusChangedEvent } from '../../../requests/domain/events/request-status-changed.event';
 import { REQUEST_STATUS_LABELS_ES } from '../../../requests/domain/entities/request-status.metadata';
@@ -61,6 +62,11 @@ export class RequestsNotificationsHandler implements OnModuleInit {
     this.eventBus.on(
       RequestStatusChangedEvent.EVENT_NAME,
       (event: RequestStatusChangedEvent) => this.onStatusChanged(event),
+    );
+    this.eventBus.on(
+      RequestInterestStatusChangedEvent.EVENT_NAME,
+      (event: RequestInterestStatusChangedEvent) =>
+        this.onInterestStatusChanged(event),
     );
   }
 
@@ -230,6 +236,44 @@ export class RequestsNotificationsHandler implements OnModuleInit {
           professionalId: event.payload.professionalId,
         },
         idempotencyKey: `${event.name}:${event.payload.requestId}:${providerUserId}:${serviceProviderId}`,
+        includeExternal: true,
+      });
+    } catch (err) {
+      this.logger.error(
+        `Failed handling ${event.name} (requestId=${event.payload.requestId}, serviceProviderId=${event.payload.serviceProviderId})`,
+        err instanceof Error ? err.stack : String(err),
+      );
+    }
+  }
+
+  private async onInterestStatusChanged(
+    event: RequestInterestStatusChangedEvent,
+  ): Promise<void> {
+    try {
+      if (event.payload.toStatus !== RequestInterestStatus.NOT_CHOSEN) {
+        return;
+      }
+
+      const { providerUserId, requestId, requestTitle, serviceProviderId } =
+        event.payload;
+
+      if (!providerUserId) {
+        this.logger.warn(
+          `Cannot notify non-chosen provider for request ${requestId} (serviceProviderId=${serviceProviderId}): providerUserId is null`,
+        );
+        return;
+      }
+
+      await this.notifications.createForUser({
+        userId: providerUserId,
+        type: 'REQUEST_INTEREST_NOT_CHOSEN',
+        title: 'No fuiste elegido para esta solicitud',
+        body: `El cliente eligió a otro profesional para "${requestTitle}". Seguí viendo la bolsa de trabajo para encontrar nuevas oportunidades.`,
+        data: {
+          requestId,
+          serviceProviderId,
+        },
+        idempotencyKey: `${event.name}:${requestId}:${providerUserId}:${serviceProviderId}`,
         includeExternal: true,
       });
     } catch (err) {
