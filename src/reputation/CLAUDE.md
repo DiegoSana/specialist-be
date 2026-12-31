@@ -104,9 +104,9 @@ follow-up section).
   or `User.clientAverageRating/clientTotalReviews` (PROVIDER_TO_CLIENT), and toward public/featured
   lists. Approve/reject/delete/deleteAllForRequest recompute the appropriate one via
   `ProfessionalService.updateRating` / `CompanyService.updateRating` / `UserService.updateClientRating`
-  (services, not repositories). `updateServiceProviderRating` still only handles Professional
-  providers (pre-existing TODO for Company, unrelated to this redesign — see
-  `docs/guides/PERMISSIONS_BY_ROLE.md`/08-docs-and-backlog.md's known-discrepancies list).
+  (services, not repositories). `updateServiceProviderRating` resolves the `ServiceProvider` to a
+  Professional first, falling back to Company (fixed 2026-12-31; previously only handled
+  Professional, silently leaving Company ratings stale).
 - `isFeatured` is admin-curated only (`POST /reviews/:id/feature`), never algorithmic, and only
   settable on an APPROVED review.
 - `revealedAt` gates *content* visibility to the counterpart (not row existence/moderation

@@ -38,8 +38,6 @@ and `fly.toml` win; fix the doc in the same change and mention it in the commit 
 
 ## Known code/doc discrepancies (documented, not yet fixed in code)
 
-- `ReviewService.updateServiceProviderRating` only recomputes ratings for Professional providers
-  (TODO for Company; `CompanyService.updateRating` exists but is unused).
 - `CreateReviewDto.professionalId` is required by validation but ignored by the service; `requestId`
   is optional in the DTO but required by the service.
 - `ADR-004` historically called the counter `reviewCount`; schema/entities use `totalReviews`.

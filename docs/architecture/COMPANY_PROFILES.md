@@ -201,7 +201,7 @@ Cliente puede enviar solicitud directa a Company (igual que a Professional).
 - Reviews se asocian al ServiceProvider (`Review.serviceProviderId`)
 - Company y Professional tienen historiales independientes
 - Mismo flujo de moderación (PENDING → APPROVED/REJECTED), ver [REVIEW_MODERATION.md](../guides/REVIEW_MODERATION.md)
-- Pendiente: al aprobar una review, `ReviewService` sólo recalcula `averageRating`/`totalReviews` para Professional (`TODO` en `updateServiceProviderRating`); `CompanyService.updateRating` existe pero aún no está cableado.
+- Al aprobar/rechazar/borrar una review, `ReviewService.updateServiceProviderRating` recalcula `averageRating`/`totalReviews` tanto para Professional como para Company (vía `ProfessionalService.updateRating`/`CompanyService.updateRating`, según el tipo del `ServiceProvider`).
 
 ---
 

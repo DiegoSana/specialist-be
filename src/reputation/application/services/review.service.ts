@@ -528,17 +528,27 @@ export class ReviewService {
         serviceProviderId,
       );
 
-    // Try to find the professional by serviceProviderId to update their rating
+    // A ServiceProvider is either a Professional or a Company (ADR-004) — try Professional first.
     const professional =
       await this.professionalService.findByServiceProviderId(serviceProviderId);
 
-    if (!professional) {
-      // TODO: Handle company providers when implemented
+    // Service providers are either a Professional or a Company (ADR-004); fall back to Company
+    // when there's no matching Professional.
+    const company = professional
+      ? null
+      : await this.companyService.findByServiceProviderId(serviceProviderId);
+
+    if (!professional && !company) {
       return;
     }
 
+    const providerService = professional
+      ? this.professionalService
+      : this.companyService;
+    const providerId = (professional ?? company)!.id;
+
     if (reviews.length === 0) {
-      await this.professionalService.updateRating(professional.id, 0, 0);
+      await providerService.updateRating(providerId, 0, 0);
       return;
     }
 
@@ -546,11 +556,7 @@ export class ReviewService {
     const averageRating = totalRating / reviews.length;
     const totalReviews = reviews.length;
 
-    await this.professionalService.updateRating(
-      professional.id,
-      averageRating,
-      totalReviews,
-    );
+    await providerService.updateRating(providerId, averageRating, totalReviews);
   }
 
   /**

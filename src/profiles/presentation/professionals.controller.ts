@@ -63,12 +63,14 @@ export class ProfessionalsController {
   @ApiResponse({
     status: 200,
     description: 'Professional details',
-    type: ProfessionalResponseDto,
+    type: ProfessionalSearchResultDto,
   })
   @ApiResponse({ status: 404, description: 'Professional not found' })
-  async findById(@Param('id') id: string): Promise<ProfessionalResponseDto> {
+  async findById(
+    @Param('id') id: string,
+  ): Promise<ProfessionalSearchResultDto> {
     const entity = await this.professionalService.findById(id);
-    return ProfessionalResponseDto.fromEntity(entity);
+    return ProfessionalSearchResultDto.fromEntity(entity);
   }
 
   // ==================== AUTHENTICATED ENDPOINTS ====================

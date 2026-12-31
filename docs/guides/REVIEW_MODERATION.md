@@ -71,7 +71,7 @@ Only `PENDING` reviews can be moderated (`400` otherwise). Both endpoints are gu
 - Sets `status` to `APPROVED`
 - Sets `moderatedAt` timestamp
 - Sets `moderatedBy` to admin user ID
-- Recalculates the provider's rating from approved reviews (`ReviewService.updateServiceProviderRating`). Today this is only persisted for **Professional** providers via `ProfessionalService.updateRating`; Company providers are skipped (`TODO` in code, `CompanyService.updateRating` exists but is not wired yet)
+- Recalculates the provider's rating from approved reviews (`ReviewService.updateServiceProviderRating`), persisted via `ProfessionalService.updateRating` or `CompanyService.updateRating` depending on the `ServiceProvider`'s type
 - Publishes `ReviewApprovedEvent`, which notifies the provider's user (Professional or Company)
 
 ### Reject Review (Admin)
