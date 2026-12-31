@@ -242,6 +242,10 @@ model Request {
   interactions   RequestInteraction[]
   attentionFlags RequestAttentionFlag[]
 
+  @@index([clientId, createdAt])
+  @@index([providerId, createdAt])
+  @@index([isPublic, status, tradeId])
+  @@index([status, updatedAt])
   @@map("requests")
 }
 
@@ -256,6 +260,7 @@ model RequestInterest {
   serviceProvider   ServiceProvider       @relation(fields: [serviceProviderId], references: [id], onDelete: Cascade)
 
   @@unique([requestId, serviceProviderId])
+  @@index([serviceProviderId])
   @@map("request_interests")
 }
 
@@ -307,6 +312,8 @@ model Review {
   moderator       User?            @relation("Moderator", fields: [moderatedBy], references: [id])
 
   @@unique([requestId, direction])
+  @@index([serviceProviderId])
+  @@index([revieweeUserId, direction, status])
   @@map("reviews")
 }
 
