@@ -91,8 +91,11 @@ request attention" below.
   `markAsSent/markAsDelivered/markAsResponded/markAsFailed`, idempotent on `twilioMessageSid`.
 - Events: `requests.request.created`, `requests.request.status_changed`,
   `requests.request_interest.expressed`, `requests.request_interest.status_changed`
-  (`RequestInterestStatusChangedEvent`: one per interest transition; not consumed yet, notifying
-  non-chosen providers is PR4/notifications), `requests.request.professional_assigned`,
+  (`RequestInterestStatusChangedEvent`: one per interest transition; consumed by
+  `RequestsNotificationsHandler.onInterestStatusChanged` in the **notifications context**, which
+  only acts on `toStatus === NOT_CHOSEN` and notifies the non-chosen provider's `providerUserId`
+  — `CHOSEN` is already covered by `requests.request.professional_assigned`, `WITHDRAWN` is the
+  provider's own action), `requests.request.professional_assigned`,
   `requests.interaction.responded`. Payloads carry `serviceProviderId`, `providerUserId`,
   `providerType`, `providerName`.
 - Follow-up rules (`domain/follow-up` contracts, `application/follow-up`): data-driven "ladders" in

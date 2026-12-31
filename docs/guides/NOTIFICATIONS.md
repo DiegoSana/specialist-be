@@ -189,6 +189,7 @@ A daily job deletes notifications older than:
 | `REQUEST_STATUS_CHANGED` | Request status update | Client & Service Provider |
 | `REQUEST_INTEREST_EXPRESSED` | Provider shows interest | Client |
 | `REQUEST_PROFESSIONAL_ASSIGNED` | Provider assigned | Service Provider |
+| `REQUEST_INTEREST_NOT_CHOSEN` | A `RequestInterest` transitions to `NOT_CHOSEN` (`requests.request_interest.status_changed`, `toStatus === NOT_CHOSEN` — the client chose a different provider) | The non-chosen Service Provider (`providerUserId`); no-op if it's null |
 | `REQUEST_MATCHING_TRADE_CREATED` | A public Request is created with a trade (`requests.request.created`, `isPublic && tradeId`) | Every Professional with `notifyOnNewMatchingRequest=true` and `canOperate()`, in-app only (`includeExternal: false`) — WhatsApp is sent directly via `WhatsAppMessagingPort`, bypassing the generic dispatch pipeline (its WhatsApp branch isn't implemented yet) |
 | `REVIEW_APPROVED` | Admin approves review | Service Provider |
 | `REQUEST_ATTENTION_FLAGGED` | A request is flagged `AT_RISK`/`ABANDONED`/`ESCALATED` | Every admin |
