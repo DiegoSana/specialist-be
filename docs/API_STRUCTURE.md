@@ -52,6 +52,15 @@ Estos endpoints requieren **token JWT** en el header `Authorization: Bearer <tok
 | `/api/users/me/whatsapp-reactivate` | `POST` | Reactivar WhatsApp propio si está optado-out (no-op si no lo está); devuelve el perfil actualizado. Imagen especular de `/api/users/me/whatsapp-opt-out` | Cualquier usuario autenticado |
 | `/api/users/me/whatsapp-opt-out` | `POST` | Optar por salir de WhatsApp propio si no está optado-out (no-op si ya lo está); devuelve el perfil actualizado. Imagen especular de `/api/users/me/whatsapp-reactivate` | Cualquier usuario autenticado |
 
+#### 🙋 Profiles - Clients (`/clients`)
+
+| Endpoint | Método | Descripción | Rol Requerido |
+|----------|--------|-------------|----------------|
+| `/api/clients` | `POST` | Crear mi perfil de cliente | Cualquier usuario autenticado |
+| `/api/clients/me/saved-professionals` | `GET` | Listar mis profesionales guardados (favoritos), hidratados | Usuario con perfil de cliente |
+| `/api/clients/me/saved-professionals/:professionalId` | `POST` | Guardar un profesional como favorito | Usuario con perfil de cliente |
+| `/api/clients/me/saved-professionals/:professionalId` | `DELETE` | Quitar un profesional de favoritos | Usuario con perfil de cliente |
+
 #### 👷 Profiles - Professionals (`/professionals`)
 
 | Endpoint | Método | Descripción | Rol Requerido |

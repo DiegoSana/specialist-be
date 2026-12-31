@@ -60,16 +60,23 @@ export class ClientEntity {
     return this.savedProfessionals.includes(professionalId);
   }
 
-  addSavedProfessional(professionalId: string): void {
-    if (!this.hasSavedProfessional(professionalId)) {
-      this.savedProfessionals.push(professionalId);
+  withSavedProfessional(professionalId: string): ClientEntity {
+    if (this.hasSavedProfessional(professionalId)) {
+      return this;
     }
+    return this.withChanges({
+      savedProfessionals: [...this.savedProfessionals, professionalId],
+    });
   }
 
-  removeSavedProfessional(professionalId: string): void {
-    const index = this.savedProfessionals.indexOf(professionalId);
-    if (index > -1) {
-      this.savedProfessionals.splice(index, 1);
+  withoutSavedProfessional(professionalId: string): ClientEntity {
+    if (!this.hasSavedProfessional(professionalId)) {
+      return this;
     }
+    return this.withChanges({
+      savedProfessionals: this.savedProfessionals.filter(
+        (id) => id !== professionalId,
+      ),
+    });
   }
 }

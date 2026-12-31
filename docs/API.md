@@ -76,6 +76,15 @@ Email and phone verification via Twilio Verify (OTP). Required for some actions 
 
 Request body for confirm endpoints: `{ "code": "123456" }`. Phone must be in E.164 format (e.g. `+5492944123456`).
 
+### 🙋 Profiles - Clients (`/clients`)
+
+| Method | Endpoint | Description | Auth |
+|--------|----------|-------------|------|
+| `POST` | `/clients` | Create my client profile | ✅ |
+| `GET` | `/clients/me/saved-professionals` | List my saved (favorite) professionals, hydrated | ✅ |
+| `POST` | `/clients/me/saved-professionals/:professionalId` | Save a professional as favorite | ✅ |
+| `DELETE` | `/clients/me/saved-professionals/:professionalId` | Remove a professional from favorites | ✅ |
+
 ### 👷 Profiles - Professionals (`/professionals`)
 
 | Method | Endpoint | Description | Auth |
