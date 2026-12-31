@@ -7,7 +7,9 @@ Docs: `docs/architecture/COMPANY_PROFILES.md`, `docs/architecture/PROFILE_ACTIVA
 
 ## Public API (exported by `ProfilesModule`)
 
-- `ClientService`: `getProfile`, `updateProfile`, `activateClientProfile(userId)`.
+- `ClientService`: `getProfile`, `updateProfile`, `activateClientProfile(userId)`,
+  `saveProfessional(userId, professionalId)`, `unsaveProfessional(userId, professionalId)`,
+  `listSavedProfessionals(userId)` (hydrated, silently omits professionals that no longer resolve).
 - `ProfessionalService`: `search`, `findById`, `getByIdOrFail`, `findByUserId`,
   `findByServiceProviderId`, `findByIdWithFullGallery`, `createProfile`, `updateProfile`,
   `addGalleryItem`, `removeGalleryItem`, `updateRating`, `updateStatus`,
@@ -31,7 +33,9 @@ Docs: `docs/architecture/COMPANY_PROFILES.md`, `docs/architecture/PROFILE_ACTIVA
 `/me/gallery` POST/DELETE, `/me/activate` POST. `/companies` same set plus `/:id/verify` POST (admin).
 `/providers` GET (public unified catalog, `providerType=PROFESSIONAL|COMPANY|ALL`, only active
 providers: `onlyActiveInCatalog` -> `userVerified` filter + `canOperate`). `/trades` GET,
-`/trades/with-professionals`, `/trades/:id` (public). `/clients` POST.
+`/trades/with-professionals`, `/trades/:id` (public). `/clients` POST, `/clients/me/saved-
+professionals` GET (hydrated, `ProfessionalSearchResultDto[]`), `/clients/me/saved-
+professionals/:professionalId` POST/DELETE (favorites).
 
 ## Entities
 
@@ -44,7 +48,8 @@ providers: `onlyActiveInCatalog` -> `userVerified` filter + `canOperate`). `/tra
   `isOwnedBy(userId)`. Auth: `ProfessionalAuthContext`/`CompanyAuthContext` +
   `canViewFullProfileBy`, `canBeEditedBy`, `canManageGalleryBy`, `canChangeStatusBy`.
   Statuses: `PENDING_VERIFICATION|ACTIVE|VERIFIED|INACTIVE|REJECTED|SUSPENDED`.
-- `ClientEntity`: `createForUser`, `withChanges`, saved professionals list.
+- `ClientEntity`: `createForUser`, `withChanges`, saved professionals list
+  (`hasSavedProfessional`, `withSavedProfessional`, `withoutSavedProfessional` — immutable).
 - `TradeEntity`: catalog item with `category`.
 
 ## Repositories / queries
@@ -67,6 +72,7 @@ aggregate plus `service-provider.prisma-mapper.ts`.
 
 ## Tests
 
-`client.service.spec.ts`, `professional.service.spec.ts`, `trade.service.spec.ts`,
-`company.entity.spec.ts`, `service-provider.entity.spec.ts`. Factory: `createMockProfessional`.
-Missing (backlog): `profile-activation.service.spec.ts`, `company.service.spec.ts`.
+`client.service.spec.ts`, `client.entity.spec.ts`, `professional.service.spec.ts`,
+`trade.service.spec.ts`, `company.entity.spec.ts`, `service-provider.entity.spec.ts`. Factory:
+`createMockProfessional`. Missing (backlog): `profile-activation.service.spec.ts`,
+`company.service.spec.ts`.
